@@ -1,0 +1,19 @@
+{
+  "name": "lianjian-repnote",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test",
+    "build": "node scripts/build.js"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15",
+    "qrcode-generator": "^2.0.4"
+  }
+}

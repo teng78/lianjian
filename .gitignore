@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.sites-build/
+.wrangler/
+*.sqlite*
+*.log
+.env*
+.DS_Store
+Thumbs.db
+
+# Local Netlify folder
+.netlify

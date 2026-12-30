@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>练笺 RepNote · 训练日历</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
+  <link rel="stylesheet" href="./src/style.css">
+  <link rel="stylesheet" href="./src/calendar.css">
+  <link rel="stylesheet" href="./src/mobile.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="cloud" viewBox="0 0 24 24"><path d="M8 18H6a5 5 0 0 1-.5-10 7 7 0 0 1 13.3 1 4.6 4.6 0 0 1-.1 9H17"/><path d="m9 15 2.4 2.4L16 12.6"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="pen" viewBox="0 0 24 24"><path d="m14 6 4 4M5 15 17 3a2.85 2.85 0 0 1 4 4L9 19l-5 1zM13 20h8"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="bin" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 13q0 2 2 2h8q2 0 2-2l1-13M10 10v7m4-7v7"/></symbol>
+  </svg>
+  <header class="site-head wrap">
+    <h1 class="brand"><img src="./assets/mark.svg" width="40" height="40" alt="">练笺 <span>RepNote</span></h1>
+    <div class="head-actions">
+      <button class="sync" id="sync" title="从云端刷新" aria-live="polite"><svg><use href="#cloud"/></svg><span>正在同步</span></button>
+      <button id="pair" aria-haspopup="dialog" aria-label="设备配对"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3v4m7-7v3m0 4h-3"/></svg><span>设备配对</span></button>
+    </div>
+  </header>
+
+  <main class="wrap workspace">
+    <section class="planner paper" aria-label="训练日历">
+      <div class="toolbar">
+        <div class="period">
+          <h2 id="period" aria-live="polite"></h2>
+          <div class="arrows">
+            <button data-nav="prev"><svg><use href="#chevron"/></svg></button>
+            <button data-nav="next"><svg><use href="#chevron"/></svg></button>
+          </div>
+          <button data-nav="today">今天</button>
+        </div>
+        <div class="modes" role="group" aria-label="日历视图">
+          <button data-view="week">周</button>
+          <button data-view="month" aria-pressed="true">月</button>
+          <button data-view="year">年</button>
+        </div>
+      </div>
+      <div id="calendar"></div>
+      <div class="legend" aria-label="训练部位图例"></div>
+    </section>
+    <button id="quick" aria-haspopup="dialog">
+      <span class="quick-content"><strong id="quick-date"></strong><span id="quick-summary"></span></span>
+      <span class="quick-action"><svg><use href="#pen"/></svg><span>记一练</span></span>
+    </button>
+    <aside id="editor" class="paper" aria-labelledby="entry-title">
+      <div class="note-head">
+        <div><h2 id="entry-title">训练便签</h2><div id="day-title"></div></div>
+        <img src="./assets/dumbbell.svg" alt="">
+        <button id="close-editor" aria-label="关闭便签"><svg><use href="#x"/></svg></button>
+      </div>
+      <section class="entry-body">
+        <div class="body-section">
+          <h3>训练部位 <small>可多选</small></h3>
+          <div id="parts" role="group" aria-label="训练部位"></div>
+        </div>
+        <div class="exercise-section">
+          <h3>训练动作</h3>
+          <div class="line-layout column-head" aria-hidden="true"><span>动作名称</span><span>重量 kg</span><span>组数</span><span>次/组</span></div>
+          <div id="rows"></div>
+          <button id="add-action"><svg><use href="#plus"/></svg>添加动作</button>
+        </div>
+        <div class="memo-section">
+          <h3><label for="note">随手记</label></h3>
+          <textarea rows="2" id="note" maxlength="5000" placeholder="写下今天的训练感受…"></textarea>
+        </div>
+      </section>
+      <div class="total-bar">
+        <div><span>当日总重量</span><div class="amount"><output id="total">0</output> kg</div></div>
+        <button id="done">完成</button>
+      </div>
+    </aside>
+  </main>
+  <dialog id="clash" aria-labelledby="clash-title">
+    <h2 id="clash-title">两台设备都改了这一天</h2>
+    <p id="clash-date"></p>
+    <div class="variants"><div><strong>本机</strong><p id="mine"></p></div><div><strong>云端</strong><p id="theirs"></p></div></div>
+    <form method="dialog"><button value="remote">使用云端记录</button><button value="local">保留本机记录</button></form>
+  </dialog>
+  <template id="exercise-row">
+    <div class="line-layout exercise">
+      <input name="name" aria-label="动作名称" placeholder="如 卧推" maxlength="100" autocomplete="off">
+      <input name="weight" aria-label="重量（kg）" inputmode="decimal" placeholder="0" autocomplete="off">
+      <input name="sets" aria-label="组数" inputmode="numeric" placeholder="0" autocomplete="off">
+      <input name="reps" aria-label="每组次数" inputmode="numeric" placeholder="0" autocomplete="off">
+      <button data-remove aria-label="删除动作"><svg><use href="#bin"/></svg></button>
+    </div>
+  </template>
+  <noscript>请开启 JavaScript 使用练笺。</noscript>
+</body>
+</html>
