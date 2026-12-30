@@ -27,7 +27,10 @@ function validDay(day) {
     Array.isArray(day.parts) && day.parts.length <= 32 &&
     day.parts.every(part => typeof part === 'string' && part.trim() && part.length <= 32) &&
     Array.isArray(day.exercises) && day.exercises.length <= 200 &&
-    day.exercises.every(validExercise) && Object.keys(day).length === 3
+    day.exercises.every(validExercise) &&
+    (Object.hasOwn(day, 'rest')
+      ? typeof day.rest === 'boolean' && Object.keys(day).length === 4
+      : Object.keys(day).length === 3)
   )
 }
 

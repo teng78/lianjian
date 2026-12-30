@@ -47,10 +47,11 @@ function markYearTraining(button, parts, colors) {
 function makeDay(date, { days, view, selected, today, colors }) {
   const iso = date.toISOString().slice(0, 10)
   const day = days[iso]
-  const trained = hasTraining(day)
-  const parts = trained && !day.parts?.length ? ['其他'] : day?.parts ?? []
+  const resting = day?.rest === true
+  const trained = !resting && hasTraining(day)
+  const parts = trained && !day.parts?.length ? ['其他'] : day?.parts
   const note = day?.note?.trim()
-  const weight = totalWeight(day)
+  const weight = trained ? totalWeight(day) : 0
   const volume = weight ? `${kilograms.format(weight)} kg` : ''
   const week = `周${weekdays[weekday(date)]}`
   const dayNumber = date.getUTCDate()
@@ -62,7 +63,9 @@ function makeDay(date, { days, view, selected, today, colors }) {
   button.tabIndex = iso === selected ? 0 : -1
   button.setAttribute('aria-pressed', String(iso === selected))
   if (iso === today) button.setAttribute('aria-current', 'date')
-  button.title = [label, parts.join('、') || '未训练', volume, note && '有便签'].filter(Boolean).join(' · ')
+  if (resting) button.classList.add('cal-rest')
+  const status = resting ? '休息' : trained ? parts.join('、') : '未训练'
+  button.title = [label, status, volume, note && '有便签'].filter(Boolean).join(' · ')
   button.setAttribute('aria-label', button.title)
   button.append(element('span', 'cal-num', dayNumber))
 
@@ -70,10 +73,14 @@ function makeDay(date, { days, view, selected, today, colors }) {
     if (trained) markYearTraining(button, parts, colors)
   } else {
     if (view === 'week') button.append(element('span', 'cal-weekday', week))
-    if (trained) addParts(button, parts, colors)
+    if (resting) {
+      const tags = element('span', 'cal-parts')
+      tags.append(element('span', 'cal-part cal-rest-label', '休息'))
+      button.append(tags)
+    } else if (trained) addParts(button, parts, colors)
     if (view === 'week' && volume) button.append(element('span', 'cal-weight', volume))
   }
-  if (note && !trained) button.append(element('span', 'cal-note'))
+  if (note && !trained && !resting) button.append(element('span', 'cal-note'))
   return button
 }
 

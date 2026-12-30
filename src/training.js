@@ -8,6 +8,7 @@ function asText(value) {
 }
 
 export function hasTraining(day) {
+  if (day?.rest === true) return false
   if (Array.isArray(day?.parts) && day.parts.some(part => typeof part === 'string' && part.trim())) {
     return true
   }
@@ -17,11 +18,11 @@ export function hasTraining(day) {
 }
 
 export function isEmptyDay(day) {
-  return !hasTraining(day) && !asText(day?.note)
+  return day?.rest !== true && !hasTraining(day) && !asText(day?.note)
 }
 
 export function totalWeight(day) {
-  if (!Array.isArray(day?.exercises)) return 0
+  if (day?.rest === true || !Array.isArray(day?.exercises)) return 0
   // Multiply and sum in whole grams. Even valid six-digit inputs can
   // exceed Number.MAX_SAFE_INTEGER when multiplied together.
   let grams = 0n

@@ -41,6 +41,21 @@ test('未配对、凭据无效和跨站请求无法读取或删除已保存的�
   assert.deepEqual((await call()).body.days, { [iso]: { rev: 1, day } })
 })
 
+test('旧格式和休息记录可跨设备读写，切换休息保留便签、部位和动作', async () => {
+  const store = createStore()
+  const phone = client(store)
+  const desktop = client(store)
+  const versions = [day, { ...day, rest: true }, { ...day, rest: false }, { ...day }]
+  for (const [rev, record] of versions.entries()) {
+    assert.equal((await phone({ input: { rev, day: record } })).status, 200)
+    assert.deepEqual((await desktop()).body.days[iso], { rev: rev + 1, day: record })
+  }
+  const rest = { parts: [], note: '', exercises: [], rest: true }
+  const date = '2028-03-01'
+  assert.equal((await desktop({ date, input: { rev: 0, day: rest } })).status, 200)
+  assert.deepEqual((await phone()).body.days[date], { rev: 1, day: rest })
+})
+
 test('不同日期争用同一份文档时重新读取并合并，另一台设备能看到两条记录', async () => {
   const store = createStore()
   const phone = client(store)
@@ -115,6 +130,10 @@ test('无效日期、缺失字段、格式和超大输入均被拒绝且不产�
     { rev: 0, day: { ...day, exercises: [{ name: '硬拉', weight: '50', sets: '5' }] } },
     { rev: 0, day: { ...day, note: 'a'.repeat(5001) } },
     { rev: 0, day: { ...day, parts: [null] } },
+    { rev: 0, day: { ...day, extra: true } },
+    { rev: 0, day: { ...day, rest: false, extra: true } },
+    { rev: 0, day: { parts: [], note: '', rest: true } },
+    ...[null, 0, 1, 'true', {}, []].map(rest => ({ rev: 0, day: { ...day, rest } })),
     ...[{ weight: '-5' }, { weight: '1.2345' }, { reps: '1.5' }, { sets: 3 }].map(fields => ({
       rev: 0, day: { ...day, exercises: [{ ...day.exercises[0], ...fields }] },
     })),

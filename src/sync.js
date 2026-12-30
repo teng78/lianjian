@@ -1,11 +1,12 @@
 const isoDate = /^\d{4}-\d{2}-\d{2}$/
-const fields = ['parts', 'note', 'exercises', 'name', 'weight', 'sets', 'reps']
+const fields = ['rest', 'parts', 'note', 'exercises', 'name', 'weight', 'sets', 'reps']
 const same = (a, b) => JSON.stringify(a, fields) === JSON.stringify(b, fields)
 
 function validRecord(record) {
   const day = record?.day
   return Number.isSafeInteger(record?.rev) && record.rev >= 0 &&
-    (day === null || (typeof day?.note === 'string' && Array.isArray(day.parts) && Array.isArray(day.exercises)))
+    (day === null || (typeof day?.note === 'string' && Array.isArray(day.parts) &&
+      Array.isArray(day.exercises) && (day.rest === undefined || typeof day.rest === 'boolean')))
 }
 
 export function createSync({ key, onUpdate, onStatus, onConflict }) {

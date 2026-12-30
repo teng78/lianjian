@@ -4,6 +4,7 @@ import { renderCalendar } from './calendar.js'
 import { createExerciseEditor } from './exercises.js'
 import { setupPairing } from './pair.js'
 import { createSync } from './sync.js'
+import { createOverview } from './overview.js'
 
 const $ = selector => document.querySelector(selector)
 const small = matchMedia('(max-width: 959px)')
@@ -27,11 +28,13 @@ let dirty = false
 let updateCell
 
 const key = await setupPairing()
+const overview = createOverview()
 const sync = createSync({
   key,
   onUpdate(changed) {
     if (changed.includes(selected)) loadEntry()
     drawCalendar()
+    if (!$('#overview').hidden) overview.render(sync.days, today)
   },
   onStatus(status) {
     const labels = {
@@ -45,7 +48,7 @@ const sync = createSync({
   },
   onConflict(iso, local, remote) {
     const describe = day => day ? [
-      day.parts.join('、'), ...day.exercises.map(row =>
+      day.rest ? '休息日（已暂停计重）' : '', day.parts.join('、'), ...day.exercises.map(row =>
         (row.name || '未命名动作') + ' ' + (row.weight || '–') + ' kg × ' +
         (row.sets || '–') + ' 组 × ' + (row.reps || '–') + ' 次'
       ), day.note, '总计 ' + formatWeight(day) + ' kg',
@@ -113,10 +116,37 @@ function updateTotal() {
   const value = formatWeight(entry)
   $('#total').value = value
   $('#total').classList.toggle('compact', value.length > 10)
-  $('#quick-summary').textContent = hasTraining(entry)
+  $('#quick-summary').textContent = entry.rest ? '休息日' + (entry.note.trim() ? ' · ' + entry.note.trim() : '')
+    : hasTraining(entry)
     ? (entry.parts.join('、') || '其他') + ' · ' + value + ' kg'
     : (entry.note.trim() || '还没有训练记录')
   $('.quick-action span').textContent = isEmptyDay(entry) ? '记一练' : '编辑'
+}
+
+function showDayMode() {
+  const resting = entry.rest === true
+  editor.classList.toggle('resting', resting)
+  $('.note-head img').src = resting ? './assets/moon.svg' : './assets/dumbbell.svg'
+  $('#rest').setAttribute('aria-pressed', resting)
+  $('#rest span').textContent = resting ? '取消休息' : '休息'
+  $('#part-heading').hidden = resting
+  $('#entry-title').textContent = resting ? '休息日' : '训练便签'
+  $('#parts').hidden = $('.exercise-section').hidden = resting
+  const hint = $('#rest-explanation')
+  hint.hidden = !resting
+  if (resting) {
+    hint.textContent = hasTraining({ ...entry, rest: false })
+      ? '已保留动作和部位，取消休息即可恢复计重。'
+      : '这一天不计入训练统计。'
+  }
+  note.placeholder = resting ? '记下今天的恢复情况…' : '写下今天的训练感受…'
+}
+
+$('#rest').onclick = () => {
+  if (entry.rest) delete entry.rest
+  else entry.rest = true
+  showDayMode()
+  changed()
 }
 
 function loadEntry() {
@@ -125,6 +155,7 @@ function loadEntry() {
   entry = structuredClone(sync.days[iso] ?? emptyDay())
   $('#day-title').textContent = title
   $('#quick-date').textContent = (selected === today ? '今天 · ' : '') + title
+  showDayMode()
   highlightParts()
   renderRows(entry.exercises)
   note.value = entry.note
@@ -222,13 +253,31 @@ function refresh() {
     today = now
     if (follow) selectDate(now)
     else drawCalendar()
+    if (!$('#overview').hidden) overview.render(sync.days, today)
   }
   sync.refresh()
 }
+function route() {
+  const statistics = location.hash === '#stats'
+  if (editor.classList.contains('open')) closeEditor()
+  $('#journal').hidden = statistics
+  $('#overview').hidden = !statistics
+  document.title = '练笺 RepNote · ' + (statistics ? '训练统计' : '训练日历')
+  for (const link of document.querySelectorAll('.page-nav a')) {
+    if (link.hash === (statistics ? '#stats' : '#log')) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  }
+  if (statistics) {
+    flush()
+    overview.render(sync.days, today)
+  }
+}
+window.addEventListener('hashchange', route)
 window.addEventListener('online', refresh)
 window.addEventListener('pagehide', flush)
 document.addEventListener('visibilitychange', () => document.hidden ? flush() : refresh())
 setInterval(refresh, 30000)
 drawCalendar()
 loadEntry()
+route()
 refresh()

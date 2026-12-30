@@ -19,6 +19,30 @@ test('只有笔记也有内容，但日历不将其标记为训练日', () => {
   assert.equal(isEmptyDay(day), false)
 })
 
+test('休息标记单独保存，取消后恢复空白日期', () => {
+  const day = { ...emptyDay(), rest: true }
+  assert.equal(hasTraining(day), false)
+  assert.equal(isEmptyDay(day), false)
+  assert.equal(totalWeight(day), 0)
+  day.rest = false
+  assert.equal(isEmptyDay(day), true)
+})
+
+test('标为休息暂停训练统计，取消后恢复原动作和部位', () => {
+  const day = {
+    rest: true, note: '调整一天', parts: ['胸部'],
+    exercises: [{ name: '卧推', weight: '12.5', sets: '3', reps: '10' }],
+  }
+  const original = structuredClone(day)
+  assert.equal(hasTraining(day), false)
+  assert.equal(isEmptyDay(day), false)
+  assert.equal(totalWeight(day), 0)
+  assert.deepEqual(day, original)
+  day.rest = false
+  assert.equal(hasTraining(day), true)
+  assert.equal(totalWeight(day), 375)
+})
+
 test('动作名称、单个数字或自重 0 kg 都算训练，未填完整不增加重量', () => {
   for (const row of [{ name: '俯卧撑' }, { reps: '8' }, { sets: '2' }, { weight: '0' }, { weight: 0 }]) {
     const day = { exercises: [row] }

@@ -103,6 +103,29 @@
   padding: min(1cqh, 5px) min(.72cqw, 6px);
 }
 
+.cal-rest-label {
+  display: inline-flex;
+  align-items: center;
+  gap: .32em;
+  background: #edf0fa;
+  color: #58658d;
+}
+
+.cal-rest-label::before,
+.cal-mini .cal-rest::after {
+  content: "";
+  width: .9em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 76% 23%, transparent 42%, currentColor 45%);
+}
+
+@container (width < 405px) {
+  .cal-month .cal-rest-label::before {
+    display: none;
+  }
+}
+
 /* Monthly planner */
 .cal-month {
   --diameter: clamp(18px, min(5cqw, 5.7cqh), 28px);
@@ -172,6 +195,19 @@
 
 .cal-month .cal-note {
   margin-left: min(1cqw, 6px);
+}
+
+/* Keep the date and its label inside short six-row months. */
+@container (height < 370px) {
+  .cal-month .cal-days:has(> :nth-child(36)) .cal-day {
+    gap: .6cqh;
+    padding-block: .8cqh;
+    --diameter: min(22px, 7.4cqh);
+  }
+  .cal-month .cal-days:has(> :nth-child(36)) .cal-part {
+    padding-block: 1px;
+    font-size: min(11px, 4.6cqh);
+  }
 }
 
 /* When several parts share a small cell, keep every colour visible. */
@@ -345,6 +381,22 @@
 
 .cal-mini .cal-note::after {
   display: none;
+}
+
+.cal-mini .cal-rest:not([aria-pressed="true"]) {
+  background-color: #e7ebf7;
+}
+
+.cal-mini .cal-rest::after {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: min(.53em, 28%);
+  color: #637098;
+}
+
+.cal-mini .cal-rest[aria-current]::after {
+  color: white;
 }
 
 .cal-trained {

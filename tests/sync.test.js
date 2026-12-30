@@ -77,6 +77,25 @@ test('离线编辑后重开页面，从缓存恢复草稿，联网后传到另�
   assert.deepEqual(computer.changes, [[date]])
 })
 
+test('只切换休息状态，配对设备也会刷新，取消后恢复原动作', async t => {
+  const { device } = setup(t)
+  const phone = device(), computer = device()
+  const day = workout('明天继续')
+  phone.save(day)
+  await phone.flush()
+  await computer.refresh()
+  phone.save({ ...day, rest: true })
+  await phone.flush()
+  await computer.refresh()
+  assert.equal(computer.days[date].rest, true)
+  assert.deepEqual(computer.changes, [[date], [date]])
+  computer.save(day)
+  await computer.flush()
+  await phone.refresh()
+  assert.deepEqual(phone.changes, [[date]])
+  assert.deepEqual(phone.reload().days[date], day)
+})
+
 test('写入请求未完成时连续修改，旧响应不会抹掉新内容', async t => {
   const { device, network } = setup(t)
   const phone = device()
